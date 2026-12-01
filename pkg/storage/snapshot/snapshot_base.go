@@ -97,8 +97,7 @@ type VMSnapshotController struct {
 
 var supportedCRDVersions = []string{"v1"}
 
-// Init initializes the snapshot controller
-func (ctrl *VMSnapshotController) Init() error {
+func (ctrl *VMSnapshotController) initQueuesAndMaps() {
 	ctrl.vmSnapshotQueue = workqueue.NewTypedRateLimitingQueueWithConfig[string](
 		workqueue.DefaultTypedControllerRateLimiter[string](),
 		workqueue.TypedRateLimitingQueueConfig[string]{Name: "virt-controller-snapshot-vmsnapshot"},
@@ -137,7 +136,9 @@ func (ctrl *VMSnapshotController) Init() error {
 			DeleteFunc: ctrl.handleVolumeSnapshotClass,
 		},
 	}
+}
 
+func (ctrl *VMSnapshotController) registerEventHandlers() error {
 	_, err := ctrl.VMSnapshotInformer.AddEventHandlerWithResyncPeriod(
 		cache.ResourceEventHandlerFuncs{
 			AddFunc:    ctrl.handleVMSnapshot,
@@ -222,6 +223,12 @@ func (ctrl *VMSnapshotController) Init() error {
 	}
 
 	return nil
+}
+
+// Init initializes the snapshot controller
+func (ctrl *VMSnapshotController) Init() error {
+	ctrl.initQueuesAndMaps()
+	return ctrl.registerEventHandlers()
 }
 
 // Run the controller
